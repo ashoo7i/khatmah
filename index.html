@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -72,23 +72,32 @@ label{display:block}
 #pg,.box.solid{background:#161616}
 :root[data-theme=light] :is(#pg,.box.solid){background:#ececec}
 .zk{white-space:pre-line;font:1.25rem/2.3 'Amiri Quran',serif}
+@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
+.p.prog{background:linear-gradient(to left,#1b7f4b var(--p),#424242 var(--p));transition:--p .4s}
+.p.prog.full{border-color:#2fa066}
+.who button.fire{width:62px;height:62px;padding:0}
+.who .fire.wait{filter:none;opacity:1;border-color:#e0a100}
+.who small{font-size:.7rem;background:var(--bg);border-radius:6px;padding:0 4px}
+.streak{text-align:center}.streak.full{border:2px solid #2fa066}
 </style>
 </head>
 <body>
 <header><h2>ختمة</h2><button id="sw" aria-label="تبديل الوضع الليلي"><i></i><span>☀</span><span>☾</span></button></header>
 <main id="v"></main>
 <nav id="n" hidden></nav>
+<script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=s=>document.querySelector(s);let today=new Date().toLocaleDateString('en-CA',{timeZone:'Europe/Istanbul'});
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let S={group:null,user:'',pages:2,start:'الفاتحة',day:today,read:false,streak:6,dk:0,time:'20:00',theme:'dark'};
 try{Object.assign(S,JSON.parse(localStorage.getItem('khatmah')||'{}'))}catch(e){}
-S.theme=S.theme||'dark';
+S.theme=S.picked?S.theme:'light';
+if(S.dhDay!==today){S.dhDay=today;S.dh={};S.got={}}
 if(S.day!==today){if(!S.read)S.streak=0;S.read=false;S.day=today}
 const save=()=>{try{localStorage.setItem('khatmah',JSON.stringify(S))}catch(e){}};
 const others=[['أشرف',true],['شاكر',false],['أفنان',true],['أمي',true]];
-let tab='home',chat=[['أمي','الله يتقبل منكم']],rec,dhikr={};
+let tab='home',chat=[['أمي','الله يتقبل منكم']],rec,dhikr=null;
 const flame='<svg class="fl" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2c1 4 6 6 6 12a7 7 0 01-14 0c0-3 2-5 3-7 0 2 1 3 2 3 2-2 3-4 3-8z"/></svg>';
 let code='';
 const invite=()=>`انضم لختمتنا «${S.group}»، رمز الدعوة: ${code}`;
@@ -106,6 +115,16 @@ if(no===1&&su!==1&&su!==9){const w=t.split(/\s+/);if(w.length>4&&w[0].replace(/[
 h+=esc(t)+` <span class="vn">﴿${AR(no)}﴾</span> `}return h+'</p>'}
 async function load(){const n=page,el=$('#pg');try{const a=await getPage(n);if(page!==n||!el.isConnected)return;el.innerHTML=render(a);$('#meta').textContent=`الجزء ${AR(a[0][3])}، سورة ${[...new Set(a.map(x=>NAMES[x[0]-1]))].join(' و')}`}catch(e){if(page===n&&el.isConnected)el.innerHTML='<p>تعذّر تحميل الصفحة. تأكد من الإنترنت.</p><button data-do="retry">أعد المحاولة</button>'}}
 function open_(n){page=Math.min(604,Math.max(1,n||1));draw('mushaf');scrollTo(0,0)}
+const pct=(n,m)=>Math.min(100,n/m*100),cnt=k=>(S.dh||{})[k]||0;
+const pb=(k,m)=>`<button class="p prog ${cnt(k)>=m?'full':''}" style="--p:${pct(cnt(k),m)}%" data-d="${k}" data-max="${m}">${cnt(k)} / ${m}${cnt(k)>=m?' ✓':''}</button>`;
+const setOf=z=>AZKAR.filter(a=>!a[0]||a[0]===z);
+const setDone=z=>setOf(z).filter((a,i)=>cnt(z+'-'+i)>=a[2]).length;
+function award(id,n){if(S.got[id])return;S.got[id]=1;S.dk+=n;pending+=n;flush();toast(`تقبل الله، انضافت ${n} نقطة لمتصدري الأسبوع`)}
+function paint(b,n,m,label){b.style.setProperty('--p',pct(n,m)+'%');b.classList.toggle('full',n>=m);b.textContent=label+(n>=m?' ✓':'')}
+function tap(b,k,m){if(S.dhDay!==today){S.dhDay=today;S.dh={};S.got={}}
+  const n=S.dh[k]=Math.min(m,cnt(k)+1);paint(b,n,m,n+' / '+m);
+  if(n>=m){if(k.includes('-')){const z=+k.split('-')[0];if(setDone(z)===setOf(z).length)award('az'+z,setOf(z).reduce((t,a)=>t+a[2],0))}else award('d'+k,m)}
+  save()}
 const V={
 land:()=>`<h1>وردٌ واحد يجمعكم، ولو تباعدت البلاد</h1><p class="m">اقرأوا نفس الصفحات كل يوم، وحافظوا على سلسلتكم معًا.</p><div class="q box">﴿ وَرَتِّلِ ٱلْقُرْءَانَ تَرْتِيلًا ﴾</div><button class="p" data-go="setup">أنشئ ختمة خاصة لأهلك وأصحابك</button><button class="p" data-go="join">عندي رمز دعوة</button>`,
 setup:()=>`<h2>جهّز ختمتكم</h2><label>اسم المجموعة<input id="g" value="ختمة العائلة"></label><label>الورد اليومي (عدد الصفحات)<select id="p"><option value="1">صفحة</option><option value="2" selected>صفحتان</option><option value="10">نصف جزء</option><option value="20">جزء</option><option value="c">عدد آخر</option></select></label><input id="c" type="number" min="1" max="604" placeholder="اكتب العدد إذا اخترت «عدد آخر»"><label>البداية<select id="s">${NAMES.map(x=>`<option>${x}</option>`).join('')}</select></label><button class="p" data-do="next">التالي</button>`,
@@ -115,9 +134,9 @@ invite:()=>`<h2>ادعو أهلك وأصحابك</h2><div class="box"><div class
 home:()=>{const all=[['أنت',S.read,1],...others],N=all.length,done=all.filter(m=>m[1]).length,left=all.filter(m=>!m[1]).map(m=>m[0]);
 const pt=(i,r)=>{const t=i/N*2*Math.PI-Math.PI/2;return[50+r*Math.cos(t),50+r*Math.sin(t)]};
 const arcs=all.map((m,i)=>`<path d="M${pt(i,36)} A36 36 0 0 1 ${pt(i+1,36)}" class="${m[1]&&all[(i+1)%N][1]?'lit':''}"/>`).join('');
-return `<div class="box"><div class="row"><b>ورد اليوم: صفحة ${wird()[0]}${S.pages>1?' إلى '+wird().at(-1):''}</b><span>🔥 ${S.streak}</span></div><p class="m">ينتهي الساعة 12 منتصف الليل</p><button class="p" data-do="wird">افتح ورد اليوم</button><button class="p" data-do="read" ${S.read?'disabled':''}>${S.read?'تقبل الله، قرأت وردك ✓':'قرأت وردي'}</button></div><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true">${arcs}</svg><div class="mid"><b>${done} من ${N}</b><span class="m">${left.length?'باقي: '+left.join('، '):'اكتملت الدائرة'}</span></div>${all.map((m,i)=>{const[x,y]=pt(i,36);return `<div class="who ${m[1]?'on':''}" style="left:${x}%;top:${y}%"><span class="fire" role="img" aria-label="${m[1]?'قرأ':'لم يقرأ'}">🔥</span><b>${m[0]}</b>${!m[1]&&!m[2]?'<button data-do="nudge" data-u="${m[3]}">ذكّر</button>':''}</div>`}).join('')}</div><p class="m" id="note" role="status">إذا فات أحدكم ورده انقطعت السلسلة، فتعاونوا.</p>`},
-mushaf:()=>{const w=wird();page=page||w[0];const i=w.indexOf(page);return `<div class="row"><select id="js" aria-label="انتقل إلى سورة"><option value="">انتقل إلى سورة</option>${NAMES.map((x,k)=>`<option value="${STARTS[k]}">${k+1}. ${x}</option>`).join('')}</select><input id="jp" type="number" min="1" max="604" inputmode="numeric" placeholder="رقم الصفحة" aria-label="رقم الصفحة"></div><p class="m" id="meta" role="status"></p>${i>=0?`<p class="m">ورد اليوم: صفحة ${i+1} من ${w.length}</p>`:`<button data-do="wird">ارجع لورد اليوم</button>`}<div class="box q" id="pg">جارٍ التحميل…</div>${i===w.length-1&&S.group?`<button class="p done" data-do="done" ${S.read?'disabled':''}>${S.read?'تمت قراءة ورد اليوم ✓':'تمت قراءة وردي ✓'}</button>`:''}<div class="row"><button data-do="prev" ${page===1?'disabled':''}>الصفحة السابقة</button><span>صفحة ${page} من 604</span><button data-do="fwd" ${page===604?'disabled':''}>الصفحة التالية</button></div>`},
-dhikr:()=>{const l=[['أذكار الصباح','أصبحنا وأصبح الملك لله، والحمد لله',1],['أذكار المساء','أمسينا وأمسى الملك لله، والحمد لله',1],['صباحًا ومساءً','سبحان الله وبحمده',100]];return `<h2>الأذكار</h2>${l.map((a,i)=>`<div class="box" ${i<2?`data-az="${i+1}" role="button" tabindex="0"`:''}><h3>${a[0]}</h3><p>${a[1]}</p>${i<2?'<button class="p">افتح كل الأذكار</button>':`<button class="p" data-d="${i}" data-max="${a[2]}">${dhikr[i]||0} / ${a[2]}</button>`}</div>`).join('')}<div class="box"><h3>تحدي التسبيح</h3><div class="count">${S.dk}</div>${['سبحان الله','الله أكبر','لا إله إلا الله'].map(t=>`<button class="p" data-do="tas">${t}</button>`).join('')}</div><div class="box"><h3>متصدرو الأسبوع</h3>${[['أنت',S.dk],...others.map(m=>[m[0],m[4]])].sort((a,b)=>b[1]-a[1]).map((m,i)=>`<div class="row"><span>${i?i+1:'👑'} ${m[0]}</span><b>${m[1]}</b></div>`).join('')}</div>`},
+return `<div class="box"><div class="row"><b>ورد اليوم: صفحة ${wird()[0]}${S.pages>1?' إلى '+wird().at(-1):''}</b><span>🔥 ${S.streak}</span></div><p class="m">ينتهي الساعة 12 منتصف الليل</p><button class="p" data-do="wird">افتح ورد اليوم</button><button class="p" data-do="read">${S.read?'✓ قرأت وردك (اضغط للإلغاء)':'قرأت وردي'}</button></div><div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true">${arcs}</svg><div class="mid"><b>${done} من ${N}</b><span class="m">${left.length?'باقي: '+left.join('، '):'اكتملت الدائرة'}</span></div>${all.map((m,i)=>{const[x,y]=pt(i,36);return `<div class="who ${m[1]?'on':''}" style="left:${x}%;top:${y}%">${!m[1]&&!m[2]?`<button class="fire ${m[5]?'wait':''}" data-do="nudge" data-u="${m[3]}" aria-label="ذكّر ${m[0]}">${m[5]?'⏳':'🔥'}</button><b>${m[0]}</b><small>اضغط للتذكير</small>`:`<span class="fire ${!m[1]&&S.wait?'wait':''}">${!m[1]&&S.wait?'⏳':'🔥'}</span><b>${m[0]}</b>`}</div>`}).join('')}</div><div class="box solid streak ${done===N?'full':''}">🔥 مجموعتكم وصلت <b>${S.streak}</b> يوم بدون انقطاع</div><p class="m" id="note">اللي يفوّت يوم تطلع له ⏳، وإذا فوّت اللي بعده تنقطع السلسلة.</p>`},
+mushaf:()=>{const w=wird();page=page||w[0];const i=w.indexOf(page);return `<div class="row"><select id="js" aria-label="انتقل إلى سورة"><option value="">انتقل إلى سورة</option>${NAMES.map((x,k)=>`<option value="${STARTS[k]}">${k+1}. ${x}</option>`).join('')}</select><input id="jp" type="number" min="1" max="604" inputmode="numeric" placeholder="رقم الصفحة" aria-label="رقم الصفحة"></div><p class="m" id="meta" role="status"></p>${i>=0?`<p class="m">ورد اليوم: صفحة ${i+1} من ${w.length}</p>`:`<button data-do="wird">ارجع لورد اليوم</button>`}<div class="box q" id="pg">جارٍ التحميل…</div>${i===w.length-1&&S.group?`<button class="p done" data-do="done">${S.read?'✓ تمت القراءة (اضغط للإلغاء)':'تمت قراءة وردي ✓'}</button>`:''}<div class="row"><button data-do="prev" ${page===1?'disabled':''}>الصفحة السابقة</button><span>صفحة ${page} من 604</span><button data-do="fwd" ${page===604?'disabled':''}>الصفحة التالية</button></div>`},
+dhikr:()=>{const l=[['أذكار الصباح','أصبحنا وأصبح الملك لله، والحمد لله',1],['أذكار المساء','أمسينا وأمسى الملك لله، والحمد لله',1],['صباحًا ومساءً','سبحان الله وبحمده',100]];return `<h2>الأذكار</h2>${l.map((a,i)=>`<div class="box" ${i<2?`data-az="${i+1}" role="button" tabindex="0"`:''}><h3>${a[0]}</h3><p>${a[1]}</p>${i<2?`<button class="p prog ${setDone(i+1)===setOf(i+1).length?'full':''}" style="--p:${pct(setDone(i+1),setOf(i+1).length)}%">افتح كل الأذكار (${setDone(i+1)} / ${setOf(i+1).length})</button>`:pb(String(i),a[2])}</div>`).join('')}<div class="box"><h3>تحدي التسبيح</h3><div class="count">${S.dk}</div>${['سبحان الله','الله أكبر','لا إله إلا الله'].map((t,i)=>`<button class="p prog ${cnt('t'+i)>=100?'full':''}" style="--p:${pct(cnt('t'+i),100)}%" data-do="tas" data-k="${i}" data-t="${t}">${t} ${cnt('t'+i)} / 100</button>`).join('')}</div><div class="box"><h3>متصدرو الأسبوع</h3>${[['أنت',S.dk],...others.map(m=>[m[0],m[4]])].sort((a,b)=>b[1]-a[1]).map((m,i)=>`<div class="row"><span>${i?i+1:'👑'} ${m[0]}</span><b>${m[1]}</b></div>`).join('')}</div>`},
 chat:()=>`<h2>دردشة ${esc(S.group)}</h2>${chat.map(m=>`<div class="msg"><b>${esc(m[0])}</b><br>${m[2]||esc(m[1])}</div>`).join('')}<input id="t" placeholder="اكتب رسالة"><div class="row"><button data-do="send">إرسال</button><button data-do="voice">${rec?'⏹ أوقف التسجيل':'🎙 رسالة صوتية'}</button></div><label class="m">صورة أو فيديو<input type="file" id="f" accept="image/*,video/*"></label><p class="m" id="note" role="status">الوسائط حتى 20 ميغابايت.</p>`,
 set:()=>`<h2>الإعدادات</h2><div class="box"><label>وقت تذكيري اليومي<input type="time" id="time" value="${S.time}"></label><p class="m">يُلغى تلقائيًا إذا قرأت قبله. الإشعارات الفعلية تحتاج خادمًا.</p></div><button class="p" data-go="setup">إنشاء مجموعة جديدة</button><button class="p" data-go="join">الانضمام برمز</button>`
 };
@@ -128,7 +147,7 @@ function theme(){if(S.theme)document.documentElement.dataset.theme=S.theme;$('#s
 function post(html){chat.push([S.user,'',html]);draw()}
 /* ===== Supabase ===== */
 const SUPABASE_URL='https://hivchrjglpxdozqywmgv.supabase.co';
-const SUPABASE_ANON_KEY='sb_publishable_-KO9tFMrJKhS9gAkrQqUzw_OuCVmAB4';
+const SUPABASE_ANON_KEY=(window.SUPABASE_ANON_KEY||'YOUR_').trim();
 const DOMAIN='@users.khatmah.app'; // بريد داخلي فقط، لا يُرسل له شيء
 const sb=window.supabase&&!SUPABASE_ANON_KEY.startsWith('YOUR_')?window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY):null;
 let uid=null,groups=[],channel,pending=0,timer,draft=null;
@@ -152,10 +171,11 @@ async function refresh(){
   if(!g){S.group=null;S.gid=null;return}
   const ms=must(await sb.from('group_members').select('*, profiles(display_name)').eq('group_id',g.id).order('joined_at'));
   const msgs=must(await sb.from('chat_messages').select('*').eq('group_id',g.id).order('created_at',{ascending:false}).limit(60));
+  const basis=m=>m.last_read_date||new Date(Date.parse(m.joined_at?new Date(m.joined_at).toLocaleDateString('en-CA',{timeZone:'Europe/Istanbul'}):today)-864e5).toISOString().slice(0,10);
   const me=ms.find(m=>m.user_id===uid),score=m=>m.tasbih_week===monday()?m.weekly_tasbih_count:0;
-  Object.assign(S,{gid:g.id,group:g.name,pages:g.pages_per_day,start:g.start_surah,since:g.start_date,startPage:g.start_page,owner:g.created_by===uid,streak:g.last_completed_date>=day(-1)?g.current_streak:0,read:me.last_read_date===today,dk:score(me)+pending,time:(me.reminder_time||S.time).slice(0,5),user:me.profiles.display_name});
+  Object.assign(S,{gid:g.id,group:g.name,pages:g.pages_per_day,start:g.start_surah,since:g.start_date,startPage:g.start_page,owner:g.created_by===uid,streak:ms.some(m=>basis(m)<day(-2))?0:g.current_streak,wait:me.last_read_date!==today&&basis(me)===day(-2),read:me.last_read_date===today,dk:score(me)+pending,time:(me.reminder_time||S.time).slice(0,5),user:me.profiles.display_name});
   code=g.invite_code;
-  others.splice(0,others.length,...ms.filter(m=>m.user_id!==uid).map(m=>[esc(m.profiles.display_name),m.last_read_date===today,0,m.user_id,score(m)]));
+  others.splice(0,others.length,...ms.filter(m=>m.user_id!==uid).map(m=>[esc(m.profiles.display_name),m.last_read_date===today,0,m.user_id,score(m),m.last_read_date!==today&&basis(m)===day(-2)]));
   chat=msgs.reverse().map(m=>{const u=esc(m.media_url||'');return [m.username,m.content||'',{image:`<img alt="صورة" loading="lazy" src="${u}">`,video:`<video controls preload="metadata" src="${u}"></video>`,audio:`<audio controls src="${u}"></audio>`}[m.message_type]]});
   save();
 }
@@ -176,7 +196,7 @@ async function enter(){
 }
 async function boot(){
   theme();
-  if(!sb){draw('land');return toast('أضف مفتاح Supabase داخل index.html')}
+  if(!sb){draw('land');return toast('أضف مفتاح Supabase داخل config.js')}
   try{const {session}=must(await sb.auth.getSession());
     if(session){uid=session.user.id;draft=JSON.parse(sessionStorage.getItem('kdraft'));sessionStorage.removeItem('kdraft');await enter()}
     else{S.group=null;draw(S.joinCode?'join':'land')}
@@ -191,13 +211,13 @@ async function send(type,content,blob){
   must(await sb.from('chat_messages').insert({group_id:gid(),message_type:type,content,media_url}));
   soon();
 }
-async function flush(){const n=pending,g=gid();if(!n)return;pending=0;const r=await sb.rpc('add_tasbih',{p_group:g,p_n:n});if(r.error){pending+=n;fail(r.error)}}
+async function flush(){const n=Math.min(pending,1000),g=gid();if(!n)return;pending-=n;const r=await sb.rpc('add_tasbih',{p_group:g,p_n:n});if(r.error){pending+=n;fail(r.error)}else if(pending)flush()}
 
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;const {go,do:a,d,max,u:to,g}=b.dataset;
 try{
-  if(b.id==='sw'){S.theme=dark()?'light':'dark';theme();save()}
+  if(b.id==='sw'){S.theme=dark()?'light':'dark';S.picked=1;theme();save()}
   if(go)draw(go);
-  if(d!==undefined){dhikr[d]=Math.min(+max,(dhikr[d]||0)+1);b.textContent=dhikr[d]+' / '+max}
+  if(d!==undefined)tap(b,d,+max);
   if(a==='wird'){const w=wird();open_(w[0]);w.forEach(n=>getPage(n).catch(()=>{}))}
   if(a==='prev')open_(page-1);if(a==='fwd')open_(page+1);if(a==='retry')load();
   if(!sb){if(a)if(!['wird','prev','fwd','retry'].includes(a))toast('أضف مفتاح Supabase أولًا');return}
@@ -219,9 +239,9 @@ try{
     must(await sb.rpc('update_group',{p_group:gid(),p_name:$('#eg').value.trim()||S.group,p_pages:Math.round(n),p_surah:su||S.start,p_start_page:su?STARTS[NAMES.indexOf(su)]:wird()[0]}));
     page=0;await refresh();draw('home');toast('تم الحفظ')}
   if(a==='switch'){await flush();S.gid=g;page=0;await refresh();draw('home')}
-  if(a==='read'||a==='done'){b.disabled=true;must(await sb.rpc('mark_read',{p_group:gid()}));await refresh();draw('home');scrollTo(0,0)}
-  if(a==='nudge'){const r=await sb.from('nudges').insert({group_id:gid(),to_user_id:to});if(r.error&&r.error.code!=='23505')throw r.error;b.textContent='تم ✓';b.disabled=true}
-  if(a==='tas'){S.dk++;pending++;draw();clearTimeout(timer);timer=setTimeout(flush,1500)}
+  if(a==='read'||a==='done'){b.disabled=true;must(await sb.rpc(S.read?'unmark_read':'mark_read',{p_group:gid()}));await refresh();draw('home');scrollTo(0,0)}
+  if(a==='nudge'){const r=await sb.from('nudges').insert({group_id:gid(),to_user_id:to});if(r.error&&r.error.code!=='23505')throw r.error;toast(r.error?'ذكّرته اليوم من قبل':'تم إرسال التذكير')}
+  if(a==='tas'){const k='t'+b.dataset.k,n=S.dh[k]=cnt(k)+1;S.dk++;pending++;paint(b,n,100,b.dataset.t+' '+n+' / 100');$('.count').textContent=S.dk;save();clearTimeout(timer);timer=setTimeout(flush,1500)}
   if(a==='send'){const t=$('#t').value.trim();if(t){$('#t').value='';await send('text',t)}}
   if(a==='voice'){if(rec){rec.stop();return}
     const s=await navigator.mediaDevices.getUserMedia({audio:true}),parts=[];rec=new MediaRecorder(s);
@@ -238,11 +258,13 @@ document.addEventListener('visibilitychange',()=>{if(!sb||!uid)return;document.h
 const AZKAR=[[0, "الْحَمْدُ لِلَّهِ وَحْدَهُ، وَالصَّلاَةُ وَالسَّلاَمُ عَلَى مَنْ لاَ نَبِيَّ بَعْدَهُ", 1], [0, "أَعُوذُ بِاللَّهِ مِنَ الشَّيطَانِ الرَّجِيمِ ﴿اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ الْحَيُّ الْقَيُّومُ لاَ تَأْخُذُهُ سِنَةٌ وَلاَ نَوْمٌ لَّهُ مَا فِي السَّمَوَاتِ وَمَا فِي الأَرْضِ مَن ذَا الَّذِي يَشْفَعُ عِنْدَهُ إِلاَّ بِإِذْنِهِ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ وَلاَ يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلاَّ بِمَا شَاء وَسِعَ كُرْسِيُّهُ السَّمَوَاتِ وَالْأَرْضَ وَلاَ يَؤُودُهُ حِفْظُهُمَا وَهُوَ الْعَلِيُّ الْعَظِيمُ﴾", 1], [2, "أَعُوذُ بِاللَّهِ مِنَ الشَّيطَانِ الرَّجِيمِ ﴿آمَنَ الرَّسُولُ بِمَا أُنزِلَ إِلَيْهِ مِن رَّبِّهِ وَالْمُؤْمِنُونَ كُلٌّ آمَنَ بِاللَّهِ وَمَلآئِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ لاَ نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِ وَقَالُواْ سَمِعْنَا وَأَطَعْنَا غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ* لاَ يُكَلِّفُ اللَّهُ نَفْساً إِلاَّ وُسْعَهَا لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا اكْتَسَبَتْ رَبَّنَا لاَ تُؤَاخِذْنَا إِن نَّسِينَا أَوْ أَخْطَأْنَا رَبَّنَا وَلاَ تَحْمِلْ عَلَيْنَا إِصْراً كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِن قَبْلِنَا رَبَّنَا وَلاَ تُحَمِّلْنَا مَا لاَ طَاقَةَ لَنَا بِهِ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَآ أَنتَ مَوْلاَنَا فَانصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ﴾. [البقرة 285 - 286]", 1], [0, "قُلْ هُوَ ٱللَّهُ أَحَدٌ، ٱللَّهُ ٱلصَّمَدُ، لَمْ يَلِدْ وَلَمْ يُولَدْ، وَلَمْ يَكُن لَّهُۥ كُفُوًا أَحَدٌۢ", 3], [0, "قُلْ أَعُوذُ بِرَبِّ ٱلْفَلَقِ، مِن شَرِّ مَا خَلَقَ، وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ، وَمِن شَرِّ ٱلنَّفَّٰثَٰتِ فِى ٱلْعُقَدِ، وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", 3], [0, "قُلْ أَعُوذُ بِرَبِّ ٱلنَّاسِ، مَلِكِ ٱلنَّاسِ، إِلَٰهِ ٱلنَّاسِ، مِن شَرِّ ٱلْوَسْوَاسِ ٱلْخَنَّاسِ، ٱلَّذِى يُوَسْوِسُ فِى صُدُورِ ٱلنَّاسِ، مِنَ ٱلْجِنَّةِ وَٱلنَّاسِ", 3], [1, "أَصْبَحْنَا وَأَصْبَحَ الْملْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْملْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ", 1], [2, "أمسينا وأمسى الملك للَّه، وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رب أسألك خير ما في هذه الليلة، وخير ما بعدها، وأعوذ بك من شر ما في هذه الليلة، وشر ما بعدها، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ", 1], [1, "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ وَإِلَيْكَ النُّشُورُ", 1], [2, "اللَّهمَّ بِكَ أمسَينا وبِكَ أصبَحنا وبِكَ نَحيا وبِكَ نموتُ، وإليكَ المصيرُ", 1], [0, "اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلاَّ أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي فَاغْفِرْ لِي فَإِنَّهُ لاَ يَغْفِرُ الذُّنوبَ إِلاَّ أَنْتَ", 1], [1, "اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ", 4], [2, "اللَّهم إني أمسيت أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلاَئِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لَا إِلَهَ إِلاَّ أَنْتَ وَحْدَكَ لاَ شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ", 4], [1, "اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لاَ شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ", 1], [2, "اللَّهم ما أمسى بي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لاَ شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ", 1], [0, "اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لاَ إِلَهَ إِلاَّ أَنْتَ. اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ، وَالفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ القَبْرِ، لاَ إِلَهَ إِلاَّ أَنْتَ", 3], [0, "حَسْبِيَ اللَّهُ لاَ إِلَهَ إِلاَّ هُوَ عَلَيهِ تَوَكَّلتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ", 7], [0, "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ: فِي دِينِي وَدُنْيَايَ وَأَهْلِي، وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي، وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَينِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي", 1], [0, "اللَّهُمَّ عَالِمَ الغَيْبِ وَالشَّهَادَةِ فَاطِرَ السَّمَوَاتِ وَالْأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لاَ إِلَهَ إِلاَّ أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطانِ وَشَرَكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءاً، أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ", 1], [0, "بِسْمِ اللَّهِ الَّذِي لاَ يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الْأَرْضِ وَلاَ فِي السّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ", 3], [0, "رَضِيتُ بِاللَّهِ رَبَّاً، وَبِالْإِسْلاَمِ دِيناً، وَبِمُحَمَّدٍ ﷺ نَبِيًّا", 3], [0, "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغيثُ أَصْلِحْ لِي شَأْنِيَ كُلَّهُ وَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ", 1], [1, "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَذَا الْيَوْمِ: فَتْحَهُ، وَنَصْرَهُ، وَنورَهُ، وَبَرَكَتَهُ، وَهُدَاهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهِ وَشَرِّ مَا بَعْدَهُ", 1], [2, "أَمْسَيْنا وَأَمْسَى الْمُلْكُ للهِ رَبِّ الْعَالَمَيْنِ، اللَّهُمَّ إِنَّي أسْأَلُكَ خَيْرَ هَذَه اللَّيْلَةِ فَتْحَهَا ونَصْرَهَا، ونُوْرَهَا وبَرَكَتهَا، وَهُدَاهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فيهِا وَشَرَّ مَا بَعْدَهَا", 1], [1, "أَصْبَحْنا عَلَى فِطْرَةِ الْإِسْلاَمِ، وَعَلَى كَلِمَةِ الْإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ ﷺ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشرِكِينَ", 1], [2, "أمسينا على فطرة الإسلام، وَعَلَى كَلِمَةِ الْإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ ﷺ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ، حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشرِكِينَ", 1], [1, "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْماً نَافِعاً، وَرِزْقاً طَيِّباً، وَعَمَلاً مُتَقَبَّلاً", 1], [0, "لاَ إِلَهَ إِلاَّ اللَّهُ، وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", 10], [0, "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبَيِّنَا مُحَمَّدٍ", 10], [2, "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ", 3], [1, "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ", 3], [1, "لاَ إِلَهَ إِلاَّ اللَّهُ، وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", 100], [1, "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ", 100], [0, "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ", 100]];
 /* ===== إشعارات ونغمة وأذكار ===== */
 let ac,reg,pushOn=false;
-const VAPID_PUBLIC='YOUR_VAPID_PUBLIC_KEY';
+function urlBase64ToUint8Array(k){k=String(k||'').replace(/[^A-Za-z0-9+/_-]/g,'').replace(/-/g,'+').replace(/_/g,'/');
+  let a;try{a=Uint8Array.from(atob(k+'='.repeat((4-k.length%4)%4)),c=>c.charCodeAt(0))}catch(e){}
+  if(!a||a.length!==65||a[0]!==4)throw Error('المفتاح العام VAPID في config.js غير صحيح');return a}
 async function subscribe(){
   if(!sb||!uid||!('serviceWorker' in navigator)||!window.PushManager||Notification.permission!=='granted')return false;
   const r=await navigator.serviceWorker.ready;
-  const key=Uint8Array.from(atob(VAPID_PUBLIC.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
+  const key=urlBase64ToUint8Array((window.VAPID_PUBLIC||'').trim());
   const sub=await r.pushManager.getSubscription()||await r.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:key});
   must(await sb.rpc('save_sub',{p_sub:sub.toJSON(),p_tz:Intl.DateTimeFormat().resolvedOptions().timeZone}));
   must(await sb.from('group_members').update({reminder_time:S.time}).eq('user_id',uid));
@@ -262,7 +284,7 @@ function remind(){if(!sb||!uid||!gid())return;const now=new Date();
   if(!S.read&&S.time&&now.toTimeString().slice(0,5)>=S.time&&localStorage.getItem('kr')!==today){localStorage.setItem('kr',today);notify('📖 حان وقت وردك اليومي')}}
 setInterval(remind,20000);
 let azk=1;
-V.adhkar=()=>`<button class="p" data-go="dhikr">رجوع</button><h2>أذكار ${azk===1?'الصباح':'المساء'}</h2>${AZKAR.filter(a=>!a[0]||a[0]===azk).map((a,i)=>`<div class="box solid"><p class="zk">${esc(a[1])}</p><button class="p" data-d="${azk}-${i}" data-max="${a[2]}">${dhikr[azk+'-'+i]||0} / ${a[2]}</button></div>`).join('')}<button class="p" data-go="dhikr">رجوع</button>`;
+V.adhkar=()=>`<button class="p" data-go="dhikr">رجوع</button><h2>أذكار ${azk===1?'الصباح':'المساء'}</h2>${AZKAR.filter(a=>!a[0]||a[0]===azk).map((a,i)=>`<div class="box solid"><p class="zk">${esc(a[1])}</p>${pb(azk+'-'+i,a[2])}</div>`).join('')}<button class="p" data-go="dhikr">رجوع</button>`;
 document.addEventListener('click',async e=>{const c=e.target.closest('[data-az]');if(c){azk=+c.dataset.az;draw('adhkar');scrollTo(0,0)}
   const b=e.target.closest('[data-n]');if(!b)return;unlock();
   if(!window.Notification){ding();return toast('على الآيفون: أضف الموقع للشاشة الرئيسية أولًا')}
